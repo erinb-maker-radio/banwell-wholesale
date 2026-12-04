@@ -1,5 +1,6 @@
 import sgMail from '@sendgrid/mail';
 import { execFile } from 'child_process';
+import crypto from 'node:crypto';
 
 const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY || '';
 if (SENDGRID_API_KEY) {
@@ -418,8 +419,41 @@ export async function notifyNewSubscriber(params: {
 }
 
 // ============================================
-// VET / DTC PORTRAIT ORDER — ADMIN NOTIFICATION ONLY
-// No email to the customer; Tamara handles outreach manually.
+// PROOF TOKEN — HMAC-signed, ties a "Send Proof" link to one order ID
+// ============================================
+
+export function makeProofToken(orderId: string): string {
+  const secret = process.env.PROOF_TOKEN_SECRET || 'dev-secret';
+  return crypto.createHmac('sha256', secret).update(orderId).digest('hex');
+}
+
+export function verifyProofToken(orderId: string, token: string): boolean {
+  const expected = makeProofToken(orderId);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(token, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+// Approve token is per-proof: ties a specific approval button to one order + proof index.
+export function makeApproveToken(orderId: string, proofIndex: number): string {
+  const secret = process.env.PROOF_TOKEN_SECRET || 'dev-secret';
+  return crypto.createHmac('sha256', secret).update(`${orderId}:approve:${proofIndex}`).digest('hex');
+}
+
+export function verifyApproveToken(orderId: string, proofIndex: number, token: string): boolean {
+  const expected = makeApproveToken(orderId, proofIndex);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(token, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+// ============================================
+// VET / DTC PORTRAIT ORDER — ADMIN NOTIFICATION
+// Sent to Tamara when Square payment clears.
 // ============================================
 
 export async function notifyVetOrderReceived(order: {
@@ -428,51 +462,225 @@ export async function notifyVetOrderReceived(order: {
   customerEmail: string;
   size: string;
   amountCents: number;
+  shippingCents?: number;
   isGift: boolean;
   giftNote: string;
   photoReceived: boolean;
   clinicSlug: string;
   squarePaymentId: string;
+  designPreferences?: string;
 }): Promise<void> {
   const adminEmail = process.env.ORDER_NOTIFICATION_EMAIL || 'banwelldetsy@gmail.com';
   const pbAdminUrl = 'http://pb.banwelldesigns.com/_/#/collections/pbc_1509110699';
-  const total = (order.amountCents / 100).toFixed(2);
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://stainedglassportraits.com';
+  const portrait = (order.amountCents / 100).toFixed(2);
+  const shipping = ((order.shippingCents ?? 0) / 100).toFixed(2);
+  const total = ((order.amountCents + (order.shippingCents ?? 0)) / 100).toFixed(2);
   const source = order.clinicSlug === 'direct' ? 'Direct (stainedglassportraits.com)' : `Vet clinic: ${order.clinicSlug}`;
   const giftLine = order.isGift ? `\nGift note: "${order.giftNote}"` : '';
   const photoLine = order.photoReceived ? 'Photo uploaded — check PocketBase to download.' : '⚠️ Photo NOT yet received.';
+  const proofToken = makeProofToken(order.id);
+  const proofUrl = `${baseUrl}/proof-send?order=${order.id}&token=${proofToken}`;
 
   const subject = `New Portrait Order — ${order.customerName}, ${order.size}`;
+  const designLine = order.designPreferences ? `\nDesign preferences: ${order.designPreferences}` : '';
   const text = [
     `New portrait order paid. Ready to make.`,
     ``,
     `Customer: ${order.customerName} (${order.customerEmail})`,
     `Size: ${order.size}`,
-    `Amount: $${total}`,
+    `Portrait: $${portrait}`,
+    `Shipping: $${shipping}`,
+    `Total: $${total}`,
     `Source: ${source}`,
     `Gift: ${order.isGift ? 'Yes' : 'No'}${giftLine}`,
+    designLine,
     ``,
     photoLine,
     ``,
+    `Send proof to customer: ${proofUrl}`,
     `PocketBase record: ${pbAdminUrl}`,
     `Order ID: ${order.id}`,
     `Square payment: ${order.squarePaymentId}`,
-  ].join('\n');
+  ].filter(l => l !== undefined).join('\n');
+
+  const photoStatusHtml = order.photoReceived
+    ? '<span style="color:#166534; font-weight:bold; background:#dcfce7; padding:2px 8px; border-radius:4px;">RECEIVED</span>'
+    : '<span style="color:#991b1b; font-weight:bold; background:#fee2e2; padding:2px 8px; border-radius:4px;">REQUIRED — not yet uploaded</span>';
+
+  const designPrefsHtml = order.designPreferences
+    ? `<tr><td style="padding:8px 12px; font-weight:bold;">Design prefs</td><td style="padding:8px 12px;">${order.designPreferences.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</td></tr>`
+    : '';
 
   const html = `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
   <h2 style="color: #232946;">New Portrait Order — Ready to Make</h2>
   <table style="width:100%; border-collapse:collapse; background:#faf7f1; border-radius:8px;">
+    <tr style="background:#232946;"><td style="padding:8px 12px; font-weight:bold; color:#d4a33d;">Order #</td><td style="padding:8px 12px; font-weight:bold; color:#fff; font-size:15px;">${order.id}</td></tr>
     <tr><td style="padding:8px 12px; font-weight:bold;">Customer</td><td style="padding:8px 12px;">${order.customerName} &lt;${order.customerEmail}&gt;</td></tr>
     <tr style="background:#f5f1e6;"><td style="padding:8px 12px; font-weight:bold;">Size</td><td style="padding:8px 12px;">${order.size}</td></tr>
-    <tr><td style="padding:8px 12px; font-weight:bold;">Amount paid</td><td style="padding:8px 12px;">$${total}</td></tr>
+    <tr><td style="padding:8px 12px; font-weight:bold;">Portrait</td><td style="padding:8px 12px;">$${portrait}</td></tr>
+    <tr style="background:#f5f1e6;"><td style="padding:8px 12px; font-weight:bold;">Shipping</td><td style="padding:8px 12px;">$${shipping}</td></tr>
+    <tr><td style="padding:8px 12px; font-weight:bold;">Total paid</td><td style="padding:8px 12px; font-weight:bold;">$${total}</td></tr>
     <tr style="background:#f5f1e6;"><td style="padding:8px 12px; font-weight:bold;">Source</td><td style="padding:8px 12px;">${source}</td></tr>
     <tr><td style="padding:8px 12px; font-weight:bold;">Gift?</td><td style="padding:8px 12px;">${order.isGift ? `Yes — <em>${order.giftNote}</em>` : 'No'}</td></tr>
-    <tr style="background:#f5f1e6;"><td style="padding:8px 12px; font-weight:bold;">Photo</td><td style="padding:8px 12px;">${order.photoReceived ? '✅ Uploaded — download from PocketBase' : '⚠️ Not yet received'}</td></tr>
+    ${designPrefsHtml}
+    <tr style="background:#f5f1e6;"><td style="padding:8px 12px; font-weight:bold;">Photo upload</td><td style="padding:8px 12px;">${photoStatusHtml}</td></tr>
   </table>
-  <p style="margin-top:20px;">
+  <p style="margin-top:24px;">
+    <a href="${proofUrl}" style="background:#d4a33d; color:#232946; padding:12px 24px; text-decoration:none; border-radius:6px; display:inline-block; font-weight:bold; font-size:15px;">📤 Send Proof to Customer</a>
+  </p>
+  <p style="margin-top:12px;">
     <a href="${pbAdminUrl}" style="background:#232946; color:#fff; padding:10px 20px; text-decoration:none; border-radius:6px; display:inline-block;">View in PocketBase</a>
   </p>
-  <p style="color:#9ca3af; font-size:11px;">Order ID: ${order.id} &nbsp;·&nbsp; Square: ${order.squarePaymentId}</p>
+  <p style="color:#9ca3af; font-size:11px;">Square payment: ${order.squarePaymentId}</p>
+</div>`;
+
+  await sendEmail({ to: adminEmail, subject, text, html });
+}
+
+// ============================================
+// VET / DTC PORTRAIT ORDER — CUSTOMER CONFIRMATION
+// Sent to the customer immediately after Square payment clears.
+// ============================================
+
+export async function notifyVetOrderConfirmation(order: {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  size: string;
+  amountCents: number;
+  shippingCents?: number;
+  isGift: boolean;
+  designPreferences?: string;
+}): Promise<void> {
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://stainedglassportraits.com';
+  const portrait = (order.amountCents / 100).toFixed(2);
+  const shipping = ((order.shippingCents ?? 0) / 100).toFixed(2);
+  const total = ((order.amountCents + (order.shippingCents ?? 0)) / 100).toFixed(2);
+  const firstName = order.customerName?.split(' ')[0] || 'there';
+  const uploadUrl = `${baseUrl}/portrait/direct/thank-you?o=${order.id}`;
+  const designBlock = order.designPreferences
+    ? `<div style="background:#faf7f1; border-left:3px solid #d4a33d; padding:12px 16px; margin:20px 0; border-radius:0 6px 6px 0;">
+        <p style="margin:0 0 4px; font-size:12px; color:#888; text-transform:uppercase; letter-spacing:.05em;">Your design preferences</p>
+        <p style="margin:0; color:#232946;">${order.designPreferences.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</p>
+      </div>`
+    : '';
+
+  const subject = `Your portrait order is confirmed — order ${order.id}`;
+  const text = [
+    `Hi ${firstName},`,
+    ``,
+    `Your order is confirmed! Here's what happens next:`,
+    ``,
+    `1. Send us your photo — upload it here: ${uploadUrl}`,
+    `   (or reply to this email and attach it)`,
+    `2. We'll design your ${order.size} portrait and send you a digital proof to approve.`,
+    `3. Once you approve, we handcraft it and ship it to you — typically 7–10 days after approval.`,
+    ``,
+    `Order: ${order.id}`,
+    `Size: ${order.size}`,
+    `Portrait: $${portrait}`,
+    `Shipping: $${shipping}`,
+    `Total paid: $${total}`,
+    order.designPreferences ? `Design preferences: ${order.designPreferences}` : '',
+    ``,
+    `Questions? Just reply to this email.`,
+    ``,
+    `— Tamara & Erin`,
+    `Banwell Designs`,
+  ].filter(l => l !== undefined && l !== '').join('\n');
+
+  const html = `
+<div style="font-family: Georgia, serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; background:#faf7f1; color:#232946;">
+  <div style="border-bottom:2px solid #d4a33d; padding-bottom:16px; margin-bottom:24px;">
+    <p style="margin:0; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#888;">Banwell Designs</p>
+    <h1 style="margin:8px 0 0; font-size:26px; color:#232946;">Your order is confirmed ✓</h1>
+  </div>
+
+  <p style="font-size:16px;">Hi ${firstName},</p>
+  <p>Thank you for your order! Here's your ${order.size} custom portrait — order <strong>${order.id}</strong>.</p>
+  <table style="font-size:14px; color:#555; margin:12px 0 20px; border-collapse:collapse;">
+    <tr><td style="padding:3px 16px 3px 0;">Portrait</td><td style="padding:3px 0;">$${portrait}</td></tr>
+    <tr><td style="padding:3px 16px 3px 0;">Shipping</td><td style="padding:3px 0;">$${shipping}</td></tr>
+    <tr style="border-top:1px solid #d4a33d;"><td style="padding:5px 16px 3px 0; font-weight:bold; color:#232946;">Total paid</td><td style="padding:5px 0; font-weight:bold; color:#232946;">$${total}</td></tr>
+  </table>
+
+  ${designBlock}
+
+  <h2 style="font-size:17px; color:#232946; margin-top:28px;">What happens next</h2>
+  <ol style="padding-left:20px; line-height:1.9; font-size:15px;">
+    <li><strong>Send us your photo</strong> — <a href="${uploadUrl}" style="color:#a8823a;">upload it here</a>, or just reply to this email with it attached.</li>
+    <li><strong>We design your portrait</strong> and email you a digital proof to approve before anything is made.</li>
+    <li><strong>You approve → we make it</strong> — handcrafted and shipped, typically <strong>7–10 days</strong> after approval.</li>
+  </ol>
+
+  <div style="background:#232946; color:#faf7f1; border-radius:8px; padding:16px 20px; margin:28px 0; text-align:center;">
+    <a href="${uploadUrl}" style="color:#d4a33d; font-size:16px; font-weight:bold; text-decoration:none;">📸 Upload your photo now →</a>
+  </div>
+
+  <p style="font-size:14px; color:#666;">Questions? Just reply to this email — we're happy to help.</p>
+  <p style="margin-top:24px;">— Tamara &amp; Erin<br><span style="color:#888; font-size:13px;">Banwell Designs &middot; Chico, CA</span></p>
+
+  <hr style="border:none; border-top:1px solid #e5e7eb; margin:32px 0;" />
+  <p style="font-size:11px; color:#aaa; text-align:center;">Order ${order.id} &middot; ${order.size} portrait &middot; $${portrait} + $${shipping} shipping = $${total}</p>
+</div>`;
+
+  await sendEmail({
+    to: order.customerEmail,
+    subject,
+    text,
+    html,
+    replyTo: process.env.ORDER_NOTIFICATION_EMAIL || 'banwelldetsy@gmail.com',
+  });
+}
+
+// ============================================
+// PROOF APPROVED — customer chose a design
+// ============================================
+
+export async function notifyProofApproved(params: {
+  orderId: string;
+  customerName: string;
+  customerEmail: string;
+  size: string;
+  chosenProof: string; // e.g. "Proof 1", "Proof 2"
+  proofCount: number;
+}): Promise<void> {
+  const adminEmail = process.env.ORDER_NOTIFICATION_EMAIL || 'banwelldetsy@gmail.com';
+  const pbAdminUrl = `http://pb.banwelldesigns.com/_/#/collections/pbc_1509110699/${params.orderId}`;
+
+  const subject = `✅ Proof approved — ${params.customerName} chose ${params.chosenProof}`;
+  const text = [
+    `${params.customerName} has approved their proof.`,
+    ``,
+    `Order: ${params.orderId}`,
+    `Customer: ${params.customerName} (${params.customerEmail})`,
+    `Size: ${params.size}`,
+    `Chosen: ${params.chosenProof} (of ${params.proofCount})`,
+    ``,
+    `Ready to send to production.`,
+    ``,
+    `PocketBase: ${pbAdminUrl}`,
+  ].join('\n');
+
+  const html = `
+<div style="font-family:Arial,sans-serif; max-width:580px; margin:0 auto; padding:20px;">
+  <div style="background:#166534; color:#fff; border-radius:8px 8px 0 0; padding:16px 20px;">
+    <h2 style="margin:0; font-size:20px;">✅ Proof Approved — Ready for Production</h2>
+  </div>
+  <div style="background:#faf7f1; border:1px solid #e5e7eb; border-top:0; border-radius:0 0 8px 8px; padding:20px;">
+    <table style="width:100%; border-collapse:collapse; font-size:14px;">
+      <tr><td style="padding:6px 0; font-weight:bold; width:130px;">Order #</td><td style="padding:6px 0; font-family:monospace;">${params.orderId}</td></tr>
+      <tr><td style="padding:6px 0; font-weight:bold;">Customer</td><td style="padding:6px 0;">${params.customerName} &lt;${params.customerEmail}&gt;</td></tr>
+      <tr><td style="padding:6px 0; font-weight:bold;">Size</td><td style="padding:6px 0;">${params.size}</td></tr>
+      <tr><td style="padding:6px 0; font-weight:bold;">Chosen design</td><td style="padding:6px 0;"><strong style="color:#166534;">${params.chosenProof}</strong> of ${params.proofCount}</td></tr>
+    </table>
+    <p style="margin-top:20px; padding:12px 16px; background:#dcfce7; border-radius:6px; font-weight:bold; color:#166534;">
+      Customer approved. Send to UV printer.
+    </p>
+    <a href="${pbAdminUrl}" style="display:inline-block; background:#232946; color:#fff; padding:10px 20px; text-decoration:none; border-radius:6px; font-size:14px; margin-top:4px;">View in PocketBase</a>
+  </div>
 </div>`;
 
   await sendEmail({ to: adminEmail, subject, text, html });

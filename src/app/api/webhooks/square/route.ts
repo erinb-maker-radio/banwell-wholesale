@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { createServerPB, authenticateAdmin } from '@/lib/pocketbase';
-import { notifyPaymentReceived, notifyVetOrderReceived } from '@/lib/notifications';
+import { notifyPaymentReceived, notifyVetOrderReceived, notifyVetOrderConfirmation } from '@/lib/notifications';
 
 // The exact notification URL registered with the Square webhook subscription.
 // Square signs (this URL + raw body); the URL must match byte-for-byte.
@@ -73,19 +73,33 @@ export async function POST(request: Request) {
           });
           console.log('vet_orders marked paid:', vetOrder.id);
 
-          // Notify Tamara/admin — no email to the customer.
+          // Notify Tamara/admin
           await notifyVetOrderReceived({
             id: vetOrder.id,
             customerName: vetOrder.customer_name,
             customerEmail: vetOrder.customer_email,
             size: vetOrder.size,
             amountCents: vetOrder.amount_cents,
+            shippingCents: vetOrder.shipping_cents || 0,
             isGift: vetOrder.is_gift,
             giftNote: vetOrder.gift_note || '',
             photoReceived: vetOrder.photo_received,
             clinicSlug: vetOrder.expand?.clinic?.slug ?? vetOrder.clinic,
             squarePaymentId: paymentId,
+            designPreferences: vetOrder.design_preferences || '',
           }).catch((err: unknown) => console.error('Admin notification failed:', err));
+
+          // Confirmation email to the customer
+          await notifyVetOrderConfirmation({
+            id: vetOrder.id,
+            customerName: vetOrder.customer_name,
+            customerEmail: vetOrder.customer_email,
+            size: vetOrder.size,
+            amountCents: vetOrder.amount_cents,
+            shippingCents: vetOrder.shipping_cents || 0,
+            isGift: vetOrder.is_gift,
+            designPreferences: vetOrder.design_preferences || '',
+          }).catch((err: unknown) => console.error('Customer confirmation failed:', err));
         }
         // Vet orders have no wholesale `orders` counterpart — done.
         return NextResponse.json({ received: true, vetOrderId: vetOrder.id });

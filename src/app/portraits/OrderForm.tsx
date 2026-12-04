@@ -3,6 +3,15 @@
 import { useState } from 'react';
 import { SIZES, type SizeKey } from './data';
 
+// Shipping in cents per size — Pirate Ship USPS Priority Mail, Erin-approved 2026-12-04
+const SHIPPING_BY_SIZE: Record<string, number> = {
+  '3"':  995,
+  '6"':  1095,
+  '10"': 1295,
+  '12"': 1395,
+  '15"': 1695,
+};
+
 // Interactive order island for the general DTC page. Posts to the shared
 // /api/vet/checkout endpoint with slug="direct" so the order is tagged as a
 // direct (non-referral) sale — zero commission, referenceId "direct".
@@ -10,6 +19,7 @@ export default function OrderForm() {
   const [selectedSize, setSelectedSize] = useState<SizeKey>('10"');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [designPreferences, setDesignPreferences] = useState('');
   const [promo, setPromo] = useState('');
   const [isGift, setIsGift] = useState(false);
   const [giftNote, setGiftNote] = useState('');
@@ -17,6 +27,10 @@ export default function OrderForm() {
   const [error, setError] = useState('');
 
   const selectedSizeInfo = SIZES.find(s => s.key === selectedSize)!;
+  const shippingCents = SHIPPING_BY_SIZE[selectedSize] ?? 0;
+  const shippingDollars = (shippingCents / 100).toFixed(2);
+  const totalCents = selectedSizeInfo.price * 100 + shippingCents;
+  const totalDollars = (totalCents / 100).toFixed(2);;
 
   async function handleOrder() {
     setError('');
@@ -41,6 +55,7 @@ export default function OrderForm() {
           promo: promo.trim() || undefined,
           isGift,
           giftNote: isGift ? giftNote.trim() : '',
+          designPreferences: designPreferences.trim() || undefined,
           origin: typeof window !== 'undefined' ? window.location.origin : undefined,
         }),
       });
@@ -105,7 +120,10 @@ export default function OrderForm() {
                       </span>
                     )}
                   </span>
-                  <span className="font-semibold text-[#232946]">${size.price}</span>
+                  <span className="font-semibold text-[#232946]">
+                    ${size.price}
+                    <span className="text-xs font-normal text-[#232946]/50 ml-1">+ ${((SHIPPING_BY_SIZE[size.key] ?? 0) / 100).toFixed(2)} ship</span>
+                  </span>
                 </div>
                 <p className="text-xs text-[#232946]/60 mt-0.5">{size.description}</p>
               </div>
@@ -186,6 +204,20 @@ export default function OrderForm() {
             />
           </div>
         )}
+        <div>
+          <label className="block text-sm font-medium text-[#232946]/80 mb-1" htmlFor="design-prefs">
+            Design preferences <span className="text-[#232946]/45 font-normal">(optional)</span>
+          </label>
+          <textarea
+            id="design-prefs"
+            value={designPreferences}
+            onChange={e => setDesignPreferences(e.target.value)}
+            maxLength={2000}
+            rows={3}
+            placeholder="e.g. background color, border style, any special requests..."
+            className="w-full border border-[#232946]/25 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#d4a33d] focus:border-transparent resize-none"
+          />
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
@@ -194,14 +226,13 @@ export default function OrderForm() {
         disabled={loading}
         className="w-full bg-[#d4a33d] hover:bg-[#c2922f] disabled:opacity-60 disabled:cursor-not-allowed text-[#232946] font-semibold py-3.5 px-6 rounded-xl transition-colors text-base shadow-sm"
       >
-        {loading ? 'Preparing your order...' : `Order ${selectedSize} — $${selectedSizeInfo.price}`}
+        {loading ? 'Preparing your order...' : `Order ${selectedSize} — $${totalDollars}`}
       </button>
       <p className="text-xs text-[#232946]/45 mt-2.5 text-center">
-        Secure checkout via Square &middot; Afterpay available at checkout &middot; We collect
-        your photo after payment
+        $${selectedSizeInfo.price} portrait + $${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
       </p>
       <p className="text-xs text-[#232946]/60 mt-1 text-center">
-        Or 4 interest-free payments of ${Math.round(selectedSizeInfo.price / 4)} with Afterpay
+        Handcrafted in 7&ndash;10 days after artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
       </p>
     </section>
   );

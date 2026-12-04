@@ -13,6 +13,16 @@ const SIZES: Record<string, { label: string; cents: number }> = {
 
 const COMMISSION_CENTS = 2000; // $20 flat per order
 
+// Shipping in cents — Pirate Ship USPS Priority Mail, Zone-averaged, Erin-approved 2026-12-04
+// Box sizes: 3"→4×4×4, 6"→8×8×2, 10"→12×12×2, 12"→14×14×2, 15"→16×16×5
+const SHIPPING_BY_SIZE: Record<string, number> = {
+  '3"':  995,
+  '6"':  1095,
+  '10"': 1295,
+  '12"': 1395,
+  '15"': 1695,
+};
+
 // Promo codes, validated server-side. Percentages are Erin-approved before any
 // code is printed/sent. WELCOME25 honors the 25%-off promised to the 8 Etsy
 // UGC-outreach customers (2026-08-13); GLASS15 is the package-insert code.
@@ -42,7 +52,7 @@ const ALLOWED_ORIGINS = new Set([
 // Returns { checkoutUrl }
 export async function POST(request: Request) {
   try {
-    const { slug, size, customerName, customerEmail, origin, promo, isGift, giftNote } =
+    const { slug, size, customerName, customerEmail, origin, promo, isGift, giftNote, designPreferences } =
       await request.json();
 
     if (!slug || !size || !SIZES[size]) {
@@ -75,6 +85,7 @@ export async function POST(request: Request) {
     }
     const discount = promoCode ? PROMOS[promoCode] : 0;
     const chargeCents = Math.round(sizeInfo.cents * (1 - discount));
+    const shippingCents = SHIPPING_BY_SIZE[size] ?? 0;
 
     const pb = createServerPB();
     await authenticateAdmin(pb);
@@ -123,12 +134,14 @@ export async function POST(request: Request) {
       customer_email: email,
       size,
       amount_cents: chargeCents,
+      shipping_cents: shippingCents,
       commission_cents: commissionCents,
       status: 'pending_payment',
       photo_received: false,
       is_gift: !!isGift,
       gift_note: typeof giftNote === 'string' ? giftNote.slice(0, 500) : '',
       promo_code: promoCode,
+      design_preferences: typeof designPreferences === 'string' ? designPreferences.slice(0, 2000) : '',
     });
 
     const redirectUrl = `${baseUrl}/portrait/${slug}/thank-you?o=${pbOrder.id}`;
@@ -161,6 +174,14 @@ export async function POST(request: Request) {
             note: isDirect
               ? 'Direct order. Photo collected via email after payment.'
               : `Referred by clinic: ${slug}. Photo collected via email after payment.`,
+          },
+          {
+            name: 'Shipping (USPS Priority Mail)',
+            quantity: '1',
+            basePriceMoney: {
+              amount: BigInt(shippingCents),
+              currency: 'USD',
+            },
           },
         ],
       },
