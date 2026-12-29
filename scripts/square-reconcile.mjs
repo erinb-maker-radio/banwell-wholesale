@@ -89,7 +89,10 @@ async function main() {
     { headers }
   ).then(r => r.json());
 
-  const items = list.items || [];
+  // A failed query must not read as "nothing pending" — that hid a broken
+  // vet_orders schema for 25 days (Dec 2026).
+  if (!Array.isArray(list.items)) throw new Error(`order query failed: ${JSON.stringify(list)}`);
+  const items = list.items;
   log(`pending_payment orders: ${items.length}`);
 
   let fixed = 0;

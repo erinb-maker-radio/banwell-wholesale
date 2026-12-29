@@ -472,7 +472,7 @@ export async function notifyVetOrderReceived(order: {
 }): Promise<void> {
   const adminEmail = process.env.ORDER_NOTIFICATION_EMAIL || 'banwelldetsy@gmail.com';
   const pbAdminUrl = 'http://pb.banwelldesigns.com/_/#/collections/pbc_1509110699';
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://stainedglassportraits.com';
+  const baseUrl = 'https://stainedglassportraits.com';
   const portrait = (order.amountCents / 100).toFixed(2);
   const shipping = ((order.shippingCents ?? 0) / 100).toFixed(2);
   const total = ((order.amountCents + (order.shippingCents ?? 0)) / 100).toFixed(2);
@@ -554,7 +554,7 @@ export async function notifyVetOrderConfirmation(order: {
   isGift: boolean;
   designPreferences?: string;
 }): Promise<void> {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://stainedglassportraits.com';
+  const baseUrl = 'https://stainedglassportraits.com';
   const portrait = (order.amountCents / 100).toFixed(2);
   const shipping = ((order.shippingCents ?? 0) / 100).toFixed(2);
   const total = ((order.amountCents + (order.shippingCents ?? 0)) / 100).toFixed(2);

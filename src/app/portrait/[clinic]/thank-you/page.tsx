@@ -14,7 +14,7 @@ export default function ThankYouPage() {
       </h1>
       <p className="text-lg text-gray-500 leading-relaxed mb-8">
         One thing left: we need the photo your portrait will be designed from. Upload it below,
-        or if you prefer, we will email you for it within one business day.
+        or reply to your confirmation email with it attached.
       </p>
 
       <Suspense fallback={null}>
@@ -27,7 +27,7 @@ export default function ThankYouPage() {
         <ol className="space-y-2 text-sm text-gray-600">
           <li><span className="font-medium text-gray-800">1.</span> We get your favorite photo — uploaded above, or by email.</li>
           <li><span className="font-medium text-gray-800">2.</span> We design your portrait and send a digital proof for your approval.</li>
-          <li><span className="font-medium text-gray-800">3.</span> Once you approve, we print it on glass and ship it to you (1&ndash;2 weeks).</li>
+          <li><span className="font-medium text-gray-800">3.</span> Once you approve, we handcraft it on glass and ship it to you — typically 7&ndash;10 days after approval.</li>
         </ol>
       </div>
 
