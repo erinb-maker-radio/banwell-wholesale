@@ -251,7 +251,7 @@ export default function PortraitPage(props: {
             sealed &amp; hand-finished
           </p>
           <p>
-            <span className="font-semibold text-[#232946]">Ships in 1&ndash;2 weeks</span> after
+            <span className="font-semibold text-[#232946]">Ships within 5 days</span> of
             approval, with tracking
           </p>
         </div>
@@ -447,8 +447,8 @@ export default function PortraitPage(props: {
                   Traditional stained glass commissions run{' '}
                   <span className="font-semibold text-[#232946]">$500&ndash;$2,000+</span> and
                   take months. A portrait printed on real glass starts at{' '}
-                  <span className="font-semibold text-[#232946]">${lowPrice}</span> and ships in
-                  1&ndash;2 weeks.
+                  <span className="font-semibold text-[#232946]">${lowPrice}</span> and ships within
+                  5 days of your approval.
                 </p>
               </div>
 
@@ -567,7 +567,7 @@ export default function PortraitPage(props: {
                 A photo you love, kept in the light
               </h2>
               <p className="text-[#f5f1e6]/60 mb-7 max-w-md mx-auto">
-                From ${lowPrice} &middot; free proof to approve &middot; ships in 1&ndash;2 weeks
+                From ${lowPrice} &middot; free proof to approve &middot; ships within 5 days of approval
               </p>
               <a
                 href="#order"

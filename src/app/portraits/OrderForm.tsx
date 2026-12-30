@@ -12,6 +12,14 @@ const SHIPPING_BY_SIZE: Record<string, number> = {
   '15"': 1695,
 };
 
+function readSource(): string | undefined {
+  try {
+    return window.localStorage.getItem('src') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Interactive order island for the general DTC page. Posts to the shared
 // /api/vet/checkout endpoint with slug="direct" so the order is tagged as a
 // direct (non-referral) sale — zero commission, referenceId "direct".
@@ -48,6 +56,7 @@ export default function OrderForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          source: readSource(),
           slug: 'direct',
           size: selectedSize,
           customerName,
@@ -232,7 +241,7 @@ export default function OrderForm() {
         $${selectedSizeInfo.price} portrait + $${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
       </p>
       <p className="text-xs text-[#232946]/60 mt-1 text-center">
-        Handcrafted in 7&ndash;10 days after artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
+        Ships within 5 days of artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
       </p>
     </section>
   );

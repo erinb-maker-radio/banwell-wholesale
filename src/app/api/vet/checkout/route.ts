@@ -52,7 +52,7 @@ const ALLOWED_ORIGINS = new Set([
 // Returns { checkoutUrl }
 export async function POST(request: Request) {
   try {
-    const { slug, size, customerName, customerEmail, origin, promo, isGift, giftNote, designPreferences } =
+    const { slug, size, customerName, customerEmail, origin, promo, isGift, giftNote, designPreferences, source } =
       await request.json();
 
     if (!slug || !size || !SIZES[size]) {
@@ -126,7 +126,11 @@ export async function POST(request: Request) {
     // carry the order id (?o=) — that's what lets the buyer upload their photo
     // immediately instead of waiting for a manual email round-trip (which is
     // exactly the step where orders have stalled before).
+    const src =
+      typeof source === 'string' ? source.replace(/[^\w./-]/g, '').slice(0, 80) : '';
+
     const pbOrder = await pb.collection('vet_orders').create({
+      notes: src ? `SRC:${src}` : '',
       clinic: clinicId,
       square_order_id: '',
       square_payment_link: '',

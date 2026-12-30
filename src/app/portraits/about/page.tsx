@@ -67,7 +67,7 @@ export default function AboutPage() {
         <li>1. Order your size and send us your favorite photo.</li>
         <li>2. We design your portrait and email you a digital proof.</li>
         <li>3. You approve it (or ask for changes).</li>
-        <li>4. We print it on real glass, hand-finish it, and ship it within 1&ndash;2 weeks.</li>
+        <li>4. We print it on real glass, hand-finish it, and ship it within 5 days.</li>
       </ol>
 
       <div className="text-center">

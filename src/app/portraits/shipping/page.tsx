@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     h: 'Production time',
-    p: 'Your portrait ships within 1–2 weeks after you approve your digital proof. Overall timing depends on how quickly you send your photo and approve the design — most orders are on their way within two to three weeks of purchase.',
+    p: 'Your portrait ships within 5 days after you approve your digital proof. Overall timing depends on how quickly you send your photo and approve the design. Time in the mail is extra.',
   },
   {
     h: 'Shipping',

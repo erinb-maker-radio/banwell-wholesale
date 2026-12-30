@@ -576,7 +576,7 @@ export async function notifyVetOrderConfirmation(order: {
     `1. Send us your photo — upload it here: ${uploadUrl}`,
     `   (or reply to this email and attach it)`,
     `2. We'll design your ${order.size} portrait and send you a digital proof to approve.`,
-    `3. Once you approve, we handcraft it and ship it to you — typically 7–10 days after approval.`,
+    `3. Once you approve, we make it and ship it within 5 days.`,
     ``,
     `Order: ${order.id}`,
     `Size: ${order.size}`,
@@ -612,7 +612,7 @@ export async function notifyVetOrderConfirmation(order: {
   <ol style="padding-left:20px; line-height:1.9; font-size:15px;">
     <li><strong>Send us your photo</strong> — <a href="${uploadUrl}" style="color:#a8823a;">upload it here</a>, or just reply to this email with it attached.</li>
     <li><strong>We design your portrait</strong> and email you a digital proof to approve before anything is made.</li>
-    <li><strong>You approve → we make it</strong> — handcrafted and shipped, typically <strong>7–10 days</strong> after approval.</li>
+    <li><strong>You approve → we make it</strong> — made and shipped within <strong>5 days</strong> of your approval.</li>
   </ol>
 
   <div style="background:#232946; color:#faf7f1; border-radius:8px; padding:16px 20px; margin:28px 0; text-align:center;">

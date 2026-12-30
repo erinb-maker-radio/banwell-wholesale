@@ -42,7 +42,7 @@ export function howItWorks(photoLine: string) {
     {
       step: '4',
       title: 'We make it and ship it',
-      body: 'Printed on real glass and sealed. Ships within 1–2 weeks of artwork approval.',
+      body: 'Printed on real glass and sealed. Ships within 5 days of artwork approval.',
     },
   ];
 }

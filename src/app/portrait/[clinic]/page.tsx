@@ -42,7 +42,7 @@ const HOW_IT_WORKS = [
   {
     step: '4',
     title: 'We make it and ship it',
-    body: 'Printed on real glass and sealed. Ships within 1–2 weeks of artwork approval.',
+    body: 'Printed on real glass and sealed. Ships within 5 days of artwork approval.',
   },
 ];
 
@@ -136,7 +136,7 @@ export default function PortraitPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           <div className="absolute bottom-6 left-6 right-6">
             <p className="text-white text-sm md:text-base font-light">
-              Printed on real glass &middot; Ships in 1&ndash;2 weeks after artwork approval
+              Printed on real glass &middot; Ships within 5 days of artwork approval
             </p>
           </div>
         </div>
@@ -249,7 +249,7 @@ export default function PortraitPage() {
             $${selectedSizeInfo.price} portrait + $${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
           </p>
           <p className="text-xs text-gray-500 mt-1 text-center">
-            Handcrafted in 7&ndash;10 days after artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
+            Ships within 5 days of artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
           </p>
         </section>
 

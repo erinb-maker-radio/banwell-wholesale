@@ -10,6 +10,17 @@ export default function Beacon() {
 
   useEffect(() => {
     try {
+      // Remember the campaign link that brought this visitor, so a later order
+      // can be credited to it (ads, email, partner cards).
+      const q = new URLSearchParams(window.location.search);
+      const source = [q.get('utm_source') || q.get('via'), q.get('utm_campaign')]
+        .filter(Boolean)
+        .join('/');
+      if (source) window.localStorage.setItem('src', source.slice(0, 80));
+    } catch {
+      /* storage can be blocked; the page view below still records the URL */
+    }
+    try {
       fetch('/api/vet/event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

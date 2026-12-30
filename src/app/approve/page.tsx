@@ -92,7 +92,7 @@ export default async function ApprovePage({ searchParams }: PageProps) {
         <h2 style={{ fontSize: 15, margin: '0 0 12px', color: '#232946' }}>What happens next</h2>
         <ol style={{ paddingLeft: 20, lineHeight: 1.9, fontSize: 14, color: '#555', margin: 0 }}>
           <li>We&rsquo;ll handcraft your <strong>{vetOrder.size}</strong> stained glass style portrait.</li>
-          <li>Once finished, we&rsquo;ll ship it to you — typically <strong>7–10 days</strong> from approval.</li>
+          <li>Once finished, we&rsquo;ll ship it to you — within <strong>5 days</strong> of your approval.</li>
           <li>You&rsquo;ll receive a shipping confirmation with tracking.</li>
         </ol>
       </div>

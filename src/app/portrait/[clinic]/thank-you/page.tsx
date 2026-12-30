@@ -27,7 +27,7 @@ export default function ThankYouPage() {
         <ol className="space-y-2 text-sm text-gray-600">
           <li><span className="font-medium text-gray-800">1.</span> We get your favorite photo — uploaded above, or by email.</li>
           <li><span className="font-medium text-gray-800">2.</span> We design your portrait and send a digital proof for your approval.</li>
-          <li><span className="font-medium text-gray-800">3.</span> Once you approve, we handcraft it on glass and ship it to you — typically 7&ndash;10 days after approval.</li>
+          <li><span className="font-medium text-gray-800">3.</span> Once you approve, we make it on glass and ship it within 5 days.</li>
         </ol>
       </div>
 
