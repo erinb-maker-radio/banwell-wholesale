@@ -121,7 +121,9 @@ async function main() {
     { headers }
   ).then(r => r.json());
 
-  const items = list.items || [];
+  // A failed query must not look like a quiet day.
+  if (!list.items) throw new Error(`order query failed: ${JSON.stringify(list)}`);
+  const items = list.items;
   log(`candidates in 24-72h window: ${items.length}`);
   if (!items.length) return;
 
