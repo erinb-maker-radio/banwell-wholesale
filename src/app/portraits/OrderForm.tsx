@@ -238,7 +238,7 @@ export default function OrderForm() {
         {loading ? 'Preparing your order...' : `Order ${selectedSize} — $${totalDollars}`}
       </button>
       <p className="text-xs text-[#232946]/45 mt-2.5 text-center">
-        $${selectedSizeInfo.price} portrait + $${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
+        ${selectedSizeInfo.price} portrait + ${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
       </p>
       <p className="text-xs text-[#232946]/60 mt-1 text-center">
         Ships within 5 days of artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay

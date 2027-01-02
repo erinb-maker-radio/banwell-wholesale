@@ -246,7 +246,7 @@ export default function PortraitPage() {
               : `Order ${selectedSize} — $${totalDollars}`}
           </button>
           <p className="text-xs text-gray-400 mt-2 text-center">
-            $${selectedSizeInfo.price} portrait + $${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
+            ${selectedSizeInfo.price} portrait + ${shippingDollars} shipping &middot; Secure checkout via Square &middot; Afterpay available
           </p>
           <p className="text-xs text-gray-500 mt-1 text-center">
             Ships within 5 days of artwork approval &middot; Or 4 interest-free payments of ${Math.round(totalCents / 4 / 100)} with Afterpay
