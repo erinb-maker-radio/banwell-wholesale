@@ -50,6 +50,7 @@ const jsonLd = buildJsonLd({
 export default function PetMemorialPage() {
   return (
     <PortraitPage
+      hideSeasonal
       h1={
         <>
           A Stained Glass Style Memorial

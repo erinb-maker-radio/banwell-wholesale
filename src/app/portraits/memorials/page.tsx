@@ -76,6 +76,7 @@ const EMILY_CASE_STUDY = {
 export default function MemorialsPage() {
   return (
     <PortraitPage
+      hideSeasonal
       h1={
         <>
           A Stained Glass Style Memorial

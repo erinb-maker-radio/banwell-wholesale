@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import OrderForm from './OrderForm';
 import StickyCTA from './StickyCTA';
+import ValentineNotice from './ValentineNotice';
 import { SIZES } from './data';
 
 // Shared server-rendered layout for every stainedglassportraits.com page
@@ -141,6 +142,8 @@ export default function PortraitPage(props: {
   caseStudy?: CaseStudy;
   /** Optional link back to the hub, shown above the FAQ. */
   hubLink?: boolean;
+  /** Memorial pages turn the Valentine's order-by line off. */
+  hideSeasonal?: boolean;
 }) {
   const reviewGrid =
     props.reviews.length >= 3
@@ -201,6 +204,9 @@ export default function PortraitPage(props: {
             <p className="text-xs text-[#f5f1e6]/50 mt-4">
               You approve the artwork before we make anything.
             </p>
+            {!props.hideSeasonal && (
+              <ValentineNotice className="text-sm text-[#d4a33d] mt-3 max-w-md mx-auto md:mx-0" />
+            )}
           </div>
 
           {/* Arch-topped frame — a window glowing in the nave */}
@@ -428,6 +434,9 @@ export default function PortraitPage(props: {
         <section id="order" className="pt-14 pb-16 scroll-mt-6">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-8 md:gap-10 items-start">
             <div className="md:col-span-3 bg-white rounded-xl border-2 border-[#232946]/20 shadow-[0_8px_30px_rgba(35,41,70,0.08)] p-6 md:p-8">
+              {!props.hideSeasonal && (
+                <ValentineNotice className="text-sm text-[#232946] bg-[#f3ecdb] border border-[#d4a33d] rounded-lg px-4 py-3 mb-6" />
+              )}
               <OrderForm />
             </div>
 
@@ -438,7 +447,7 @@ export default function PortraitPage(props: {
                 </p>
                 <p className="text-sm text-[#232946]/70 leading-relaxed">
                   After you order, we design your portrait and email you a digital proof. We
-                  don&apos;t print anything until you love it &mdash; revisions included.
+                  don&apos;t print anything until you love it.
                 </p>
               </div>
 

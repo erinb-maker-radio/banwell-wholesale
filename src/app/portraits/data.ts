@@ -99,7 +99,7 @@ const FAQ_SIZES = {
 
 const FAQ_TIMING = {
   q: 'How long does it take?',
-  a: 'We ship within one to two weeks after you approve your proof. The overall timing depends a little on how quickly you send your photo and approve the design.',
+  a: 'We ship within 5 days after you approve your proof. Time in the mail is extra. The overall timing depends a little on how quickly you send your photo and approve the design.',
 };
 
 const FAQ_MADE = {
